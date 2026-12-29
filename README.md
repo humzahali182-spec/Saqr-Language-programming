@@ -1,12 +1,22 @@
 # 🦅 لغة صقر — Saqr Language
 
-لغة برمجة عربية بسيطة، مفسّر كامل بـ JavaScript.
+لغة برمجة عربية بسيطة، مفسّر كامل بـ JavaScript، تعمل في المتصفح ومن الطرفية.
 
 ![Version](https://img.shields.io/badge/version-0.5.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Language](https://img.shields.io/badge/language-Arabic-orange)
+![Node](https://img.shields.io/badge/node-%3E%3D14.0.0-brightgreen)
 
-## المزايا
+---
+
+## ⚠️ حالة المشروع
+
+**v0.5.0** — قيد التطوير النشط. المزايا الأساسية جاهزة.
+
+---
+
+## ✨ المزايا
+
 - ✅ متغيرات (`عرف`)
 - ✅ طباعة (`اطبع`)
 - ✅ شروط (`لو` / `وإلا لو` / `غير كده`) — غير محدودة
@@ -20,20 +30,17 @@
 - ✅ أرقام عشرية بفاصلة `3,14`
 - ✅ دعم كامل للعربية (RTL)
 - ✅ CLI + REPL (`saqr`)
+- ✅ Playground تفاعلي (متصفح)
 
-## التشغيل
+---
+
+## 🚀 التشغيل
 
 ### 🌐 Playground (متصفح)
-افتح `index.html` في المتصفح مباشرة.
+افتح `index.html` في المتصفح مباشرة — لا يحتاج تثبيت.
 
-### 💻 CLI (طرفية)
+أو عبر خادم محلي:
 ```bash
-npm install -g .
-saqr examples/hello.saqr
-saqr repl
-saqr --version
-★ humzahali182-spec
-
-📧 البريد الإلكتروني: humzahali182@gmail.com
-
-🐙 GitHub: @humzahali182-spec
+npx serve .
+# أو
+python -m http.server 8000
