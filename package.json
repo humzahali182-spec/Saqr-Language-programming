@@ -1,0 +1,36 @@
+{
+  "name": "saqr-lang",
+  "version": "0.5.0",
+  "description": "🦅 لغة برمجة عربية — مفسّر كامل بـ JavaScript",
+  "main": "src/index.js",
+  "bin": {
+    "saqr": "./cli.js"
+  },
+  "scripts": {
+    "start": "npx serve .",
+    "repl": "node cli.js repl",
+    "test": "echo \"Tests coming soon\"",
+    "lint": "echo \"Lint coming soon\""
+  },
+  "keywords": [
+    "arabic", "programming-language", "interpreter",
+    "javascript", "saqr", "rtl"
+  ],
+  "author": "humzahali182-spec",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/humzahali182-spec/Saqr-Language.git"
+  },
+  "homepage": "https://github.com/humzahali182-spec/Saqr-Language#readme",
+  "bugs": {
+    "url": "https://github.com/humzahali182-spec/Saqr-Language/issues"
+  },
+  "files": [
+    "index.html", "cli.js", "src/",
+    "README.md", "LICENSE", "examples/", "docs/"
+  ],
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

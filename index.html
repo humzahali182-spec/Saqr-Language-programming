@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦅 لغة صقر — Saqr Language v0.5</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: linear-gradient(135deg, #0a1a2a, #001018);
+    min-height:100vh; font-family:'Courier New', monospace;
+    color:#fff; padding:12px;
+  }
+  .app {
+    max-width:1400px; margin:0 auto;
+    display:grid; grid-template-columns:1fr 1fr;
+    grid-template-rows:auto 1fr; gap:12px;
+    height:calc(100vh - 24px);
+  }
+  .header {
+    grid-column:1 / -1;
+    background:linear-gradient(90deg, #1a3a5c, #0d2030);
+    border:1px solid #2a6a9a; border-radius:14px;
+    padding:14px 20px; display:flex; justify-content:space-between;
+    align-items:center; box-shadow:0 0 30px rgba(0,150,255,0.15);
+    flex-wrap:wrap; gap:10px;
+  }
+  .header h1 { font-family:Arial,sans-serif; font-size:20px; color:#66ccff; }
+  .header .tagline { font-size:11px; color:#88aacc; font-family:Arial,sans-serif; }
+  .header-btns { display:flex; gap:8px; flex-wrap:wrap; }
+  button {
+    background:linear-gradient(180deg, #2a8a4a, #0f5a2a);
+    border:1px solid #44cc77; color:#fff;
+    padding:8px 16px; border-radius:8px;
+    font-family:Arial,sans-serif; font-size:13px; font-weight:bold;
+    cursor:pointer; transition:transform 0.15s;
+  }
+  button:hover { transform:translateY(-2px); }
+  button:active { transform:scale(0.95); }
+  button.clear { background:linear-gradient(180deg, #aa3333, #661111); border-color:#dd6666; }
+  button.example { background:linear-gradient(180deg, #2a4a8a, #102a5a); border-color:#5588dd; }
+  button.docs { background:linear-gradient(180deg, #6a4a8a, #3a2a5a); border-color:#aa88dd; }
+  button.repl { background:linear-gradient(180deg, #8a6a2a, #5a3a0a); border-color:#ddaa44; }
+
+  .panel { background:#041018; border:1px solid #1a4a6a; border-radius:14px;
+    padding:12px; display:flex; flex-direction:column; overflow:hidden; }
+  .panel-title { font-family:Arial,sans-serif; font-size:12px; color:#66ccff;
+    margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+
+  #editor {
+    flex:1; width:100%;
+    background:#020a10; border:1px solid #0a3a5a; border-radius:10px;
+    padding:12px; color:#88ffaa;
+    font-family:'Courier New', monospace; font-size:15px;
+    line-height:1.7; resize:none; outline:none;
+    direction:rtl; text-align:right;
+  }
+  #editor:focus { border-color:#66ccff; box-shadow:0 0 15px rgba(102,204,255,0.3); }
+  #editor::selection { background:rgba(102,204,255,0.35); }
+
+  #output {
+    flex:1; background:#020a10; border:1px solid #0a3a5a;
+    border-radius:10px; padding:12px; color:#aaffcc;
+    font-family:'Courier New', monospace; font-size:14px;
+    line-height:1.7; overflow-y:auto; white-space:pre-wrap;
+    direction:rtl; text-align:right;
+  }
+  .error-line { color:#ff6688; }
+  .info-line { color:#88aacc; }
+  .repl-input {
+    width:100%; padding:10px; background:#020a10;
+    border:1px solid #66ccff; border-radius:8px;
+    color:#88ffaa; font-family:monospace; font-size:14px;
+    margin-top:8px; outline:none; direction:rtl;
+  }
+
+  @media (max-width: 768px) {
+    .app { grid-template-columns:1fr; grid-template-rows:auto 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>🦅 لغة صقر — Saqr Language</h1>
+      <div class="tagline">لغة برمجة عربية • مفسّر كامل • v0.5</div>
+    </div>
+    <div class="header-btns">
+      <button id="runBtn">▶️ شغّل</button>
+      <button class="example" id="exampleBtn">📖 مثال</button>
+      <button class="docs" id="docsBtn">📚 التوثيق</button>
+      <button class="repl" id="replBtn">💬 REPL</button>
+      <button class="clear" id="clearBtn">🗑️ مسح</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">
+      <span>✍️ اكتب الكود هنا</span>
+      <span id="lineCount">0 سطر</span>
+    </div>
+    <textarea id="editor" spellcheck="false">// اكتب كود صقر هنا، ثم اضغط "شغّل"
+
+عرف اسم = "هودر"
+اطبع "أهلاً يا " + اسم
+
+دالة جمع(أ، ب):
+    رجع أ + ب
+
+اطبع "3 + 5 = " + جمع(3، 5)</textarea>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">
+      <span>💻 نتيجة التنفيذ</span>
+      <span id="execTime">0ms</span>
+    </div>
+    <div id="output"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   🦅 SAQR LANGUAGE INTERPRETER v0.5 — Standalone Playground
+============================================================ */
+
+const editor = document.getElementById('editor');
+const output = document.getElementById('output');
+const runBtn = document.getElementById('runBtn');
+const exampleBtn = document.getElementById('exampleBtn');
+const clearBtn = document.getElementById('clearBtn');
+const docsBtn = document.getElementById('docsBtn');
+const replBtn = document.getElementById('replBtn');
+const lineCount = document.getElementById('lineCount');
+const execTime = document.getElementById('execTime');
+
+const RESERVED = new Set([
+  'عرف','اطبع','لو','وإلا','غير','كده','كرر','متغير','لحد','خطوة','دالة','رجع','أرجع',
+  'طالما','كسر','استمر','حاول','التقط','صحيح','خطأ','لا','شئ','و','أو','أضف',
+  'لكل','في','استورد','صدّر','مدى'
+]);
+
+class SaqrError extends Error {
+  constructor(msg, line) { super(msg); this.line = line; }
+}
+
+// ============ 1. Lexer ============
+function tokenize(code) {
+  const tokens = [];
+  const lines = code.split('\n');
+  let inBlockComment = false;
+
+  lines.forEach((line, lineIndex) => {
+    let cleanLine = '';
+    let inString = false;
+    let inTripleString = false;
+
+    for (let i = 0; i < line.length; i++) {
+      if (!inString && !inTripleString && !inBlockComment && line[i] === '/' && line[i+1] === '*') {
+        inBlockComment = true; i++; continue;
+      }
+      if (inBlockComment) {
+        if (line[i] === '*' && line[i+1] === '/') { inBlockComment = false; i++; }
+        continue;
+      }
+      if (!inString && !inTripleString && line[i] === '"' && line[i+1] === '"' && line[i+2] === '"') {
+        inTripleString = true; cleanLine += '""'; i += 2; continue;
+      }
+      if (inTripleString) {
+        if (line[i] === '"' && line[i+1] === '"' && line[i+2] === '"') {
+          inTripleString = false; cleanLine += '""'; i += 2; continue;
+        }
+        cleanLine += line[i]; continue;
+      }
+      if (line[i] === '"' && !inTripleString) inString = !inString;
+      if (!inString && !inTripleString && line[i] === '/' && line[i+1] === '/') break;
+      cleanLine += line[i];
+    }
+    if (cleanLine.trim() === '') return;
+
+    const indent = cleanLine.match(/^\s*/)[0].length;
+    const regex = /\s*("""[\s\S]*?"""|"[^"]*"|-?\d+([.,]\d+)?|،|[A-Za-z\u0621-\u063A\u0641-\u064A_][A-Za-z0-9\u0621-\u063A\u0641-\u064A_]*|\+=|-=|\*=|\/=|%=|==|!=|>=|<=|&&|\|\||[+\-*/%=<>!(),:\[\]{}])\s*/g;
+    let match;
+    const lineTokens = [];
+    while ((match = regex.exec(cleanLine)) !== null) {
+      let tok = match[1];
+      if (/^-?\d+[,.]\d+$/.test(tok)) tok = tok.replace(',', '.');
+      if (tok === '،') tok = ',';
+      lineTokens.push(tok);
+    }
+    if (lineTokens.length > 0) tokens.push({ line: lineIndex + 1, indent, tokens: lineTokens });
+  });
+
+  return tokens;
+}
+
+// ============ 2. Parser ============
+function parse(tokens) {
+  let pos = 0;
+  function advance() { return tokens[pos++]; }
+
+  function parseBlock(parentIndent) {
+    const statements = [];
+    while (pos < tokens.length) {
+      const current = tokens[pos];
+      if (current.indent <= parentIndent) break;
+      const first = current.tokens[0];
+      if (first === 'غير' || first === 'وإلا' || first === 'نهاية') break;
+      statements.push(parseStatement(current.indent));
+    }
+    return statements;
+  }
+
+  function parseStatement(currentIndent = 0) {
+    const t = advance();
+    const first = t.tokens[0];
+    if (first === 'عرف') return parseVariableDeclaration(t);
+    if (first === 'اطبع') return parsePrint(t);
+    if (first === 'لو') return parseIf(t, currentIndent);
+    if (first === 'وإلا') throw new SaqrError("'وإلا' بدون 'لو'", t.line);
+    if (first === 'كرر') return parseLoop(t, currentIndent);
+    if (first === 'طالما') return parseWhile(t, currentIndent);
+    if (first === 'لكل') return parseForEach(t, currentIndent);
+    if (first === 'دالة') return parseFunction(t, currentIndent);
+    if (first === 'رجع' || first === 'أرجع') return parseReturn(t);
+    if (first === 'كسر') return { type: 'Break', line: t.line };
+    if (first === 'استمر') return { type: 'Continue', line: t.line };
+    if (first === 'حاول') return parseTry(t, currentIndent);
+    if (first === 'أضف') return parseAppend(t);
+    if (first === 'استورد') return parseImport(t);
+    if (first === 'صدّر') return parseExport(t);
+    return parseAssignment(t);
+  }
+
+  function parseVariableDeclaration(t) {
+    const name = t.tokens[1];
+    if (!name) throw new SaqrError('نسيت اسم المتغير', t.line);
+    if (RESERVED.has(name)) throw new SaqrError('كلمة محجوزة: ' + name, t.line);
+    const rest = t.tokens.slice(2);
+    let expr = null;
+    const eqIdx = rest.indexOf('=');
+    if (eqIdx !== -1) expr = parseExpression(rest.slice(eqIdx + 1));
+    return { type: 'VariableDecl', name, expr, line: t.line };
+  }
+
+  function parsePrint(t) {
+    return { type: 'Print', expr: parseExpression(t.tokens.slice(1)), line: t.line };
+  }
+
+  function parseIf(t, currentIndent) {
+    const condTokens = t.tokens.slice(1).filter(x => x !== ':');
+    const condition = parseExpression(condTokens);
+    const body = parseBlock(currentIndent);
+    const elseIfs = [];
+    while (pos < tokens.length &&
+           tokens[pos].tokens[0] === 'وإلا' &&
+           tokens[pos].tokens[1] === 'لو') {
+      const et = tokens[pos];
+      advance();
+      const cTokens = et.tokens.slice(2).filter(x => x !== ':');
+      const cond = parseExpression(cTokens);
+      const b = parseBlock(et.indent);
+      elseIfs.push({ condition: cond, body: b, line: et.line });
+    }
+    let elseBody = [];
+    if (pos < tokens.length && tokens[pos].tokens[0] === 'غير') {
+      const elseIndent = tokens[pos].indent;
+      advance();
+      elseBody = parseBlock(elseIndent);
+    }
+    return { type: 'If', condition, body, elseIfs, elseBody, line: t.line };
+  }
+
+  function parseReturn(t) {
+    const rest = t.tokens.slice(1);
+    if (rest.length === 0) return { type: 'Return', exprs: [], line: t.line };
+    const parts = [];
+    let current = [];
+    for (const tok of rest) {
+      if (tok === ',') { parts.push(current); current = []; }
+      else current.push(tok);
+    }
+    parts.push(current);
+    const exprs = parts.filter(p => p.length > 0).map(p => parseExpression(p));
+    return { type: 'Return', exprs, line: t.line };
+  }
+
+  function parseLoop(t, currentIndent) {
+    const tk = t.tokens;
+    const fromIdx = tk.indexOf('متغير');
+    const toIdx = tk.indexOf('لحد');
+    if (fromIdx === -1 || toIdx === -1) throw new SaqrError("صيغة 'كرر' غير صحيحة", t.line);
+    const varName = tk[fromIdx + 1];
+    if (!varName || RESERVED.has(varName)) throw new SaqrError('اسم متغير غير صالح', t.line);
+    const eqIdx = tk.indexOf('=', fromIdx);
+    if (eqIdx === -1) throw new SaqrError("نسيت '=' في 'كرر'", t.line);
+    const startTokens = tk.slice(eqIdx + 1, toIdx);
+    const stepIdx = tk.indexOf('خطوة');
+    let endTokens, stepTokens;
+    if (stepIdx !== -1) {
+      endTokens = tk.slice(toIdx + 1, stepIdx);
+      stepTokens = tk.slice(stepIdx + 1).filter(x => x !== ':');
+    } else {
+      endTokens = tk.slice(toIdx + 1).filter(x => x !== ':');
+      stepTokens = ['1'];
+    }
+    const body = parseBlock(currentIndent);
+    return {
+      type: 'Loop', varName,
+      start: parseExpression(startTokens),
+      end: parseExpression(endTokens),
+      step: parseExpression(stepTokens),
+      body, line: t.line
+    };
+  }
+
+  function parseWhile(t, currentIndent) {
+    const condTokens = t.tokens.slice(1).filter(x => x !== ':');
+    const condition = parseExpression(condTokens);
+    const body = parseBlock(currentIndent);
+    return { type: 'While', condition, body, line: t.line };
+  }
+
+  function parseForEach(t, currentIndent) {
+    const tk = t.tokens;
+    const varName = tk[1];
+    const fiIdx = tk.indexOf('في');
+    if (!varName || fiIdx === -1) throw new SaqrError("صيغة 'لكل' غير صحيحة", t.line);
+    const arrayTokens = tk.slice(fiIdx + 1).filter(x => x !== ':');
+    const arrayExpr = parseExpression(arrayTokens);
+    const body = parseBlock(currentIndent);
+    return { type: 'ForEach', varName, array: arrayExpr, body, line: t.line };
+  }
+
+  function parseFunction(t, currentIndent) {
+    const name = t.tokens[1];
+    if (!name) throw new SaqrError('نسيت اسم الدالة', t.line);
+    if (RESERVED.has(name)) throw new SaqrError('كلمة محجوزة: ' + name, t.line);
+    const openIdx = t.tokens.indexOf('(');
+    const closeIdx = t.tokens.indexOf(')');
+    if (openIdx === -1 || closeIdx === -1) throw new SaqrError('صيغة الدالة غير صحيحة', t.line);
+    const params = t.tokens.slice(openIdx + 1, closeIdx).filter(x => x !== ',');
+    const body = parseBlock(currentIndent);
+    return { type: 'FunctionDecl', name, params, body, line: t.line };
+  }
+
+  function parseTry(t, currentIndent) {
+    const tryBody = parseBlock(currentIndent);
+    let catchBody = [];
+    if (pos < tokens.length && tokens[pos].tokens[0] === 'التقط') {
+      const catchIndent = tokens[pos].indent;
+      advance();
+      catchBody = parseBlock(catchIndent);
+    } else {
+      throw new SaqrError("'حاول' بدون 'التقط'", t.line);
+    }
+    return { type: 'Try', tryBody, catchBody, line: t.line };
+  }
+
+  function parseAppend(t) {
+    const name = t.tokens[1];
+    if (!name) throw new SaqrError('نسيت اسم المصفوفة بعد أضف', t.line);
+    const expr = parseExpression(t.tokens.slice(2));
+    return { type: 'Append', name, expr, line: t.line };
+  }
+
+  function parseImport(t) {
+    const name = t.tokens[1];
+    if (!name) throw new SaqrError('نسيت اسم الوحدة', t.line);
+    return { type: 'Import', name, line: t.line };
+  }
+
+  function parseExport(t) {
+    const rest = t.tokens.slice(1);
+    if (rest.length === 0) throw new SaqrError('صدّر بدون شيء', t.line);
+    return { type: 'Export', inner: parseStatement(0), line: t.line };
+  }
+
+  function parseAssignment(t) {
+    const name = t.tokens[0];
+    if (RESERVED.has(name)) throw new SaqrError('كلمة محجوزة: ' + name, t.line);
+    const opIdx = t.tokens.findIndex(x => ['=','+=','-=','*=','/=','%='].includes(x));
+    if (opIdx === -1) throw new SaqrError('جملة غير مفهومة: ' + t.tokens.join(' '), t.line);
+    const op = t.tokens[opIdx];
+    const expr = parseExpression(t.tokens.slice(opIdx + 1));
+    if (op === '=') return { type: 'Assign', name, expr, line: t.line };
+    const baseOp = op[0];
+    return { type: 'Assign', name, expr: { type: 'Binary', op: baseOp, left: { type: 'Var', name }, right: expr }, line: t.line };
+  }
+
+  function parseExpression(tokens) {
+    if (!tokens || tokens.length === 0) return { type: 'Literal', value: null };
+    let i = 0;
+    const peekE = () => tokens[i];
+    const advE = () => tokens[i++];
+
+    function parseOr() {
+      let left = parseAnd();
+      while (peekE() === 'أو' || peekE() === '||') {
+        advE(); const right = parseAnd();
+        left = { type: 'Binary', op: '||', left, right };
+      }
+      return left;
+    }
+    function parseAnd() {
+      let left = parseComparison();
+      while (peekE() === 'و' || peekE() === '&&') {
+        advE(); const right = parseComparison();
+        left = { type: 'Binary', op: '&&', left, right };
+      }
+      return left;
+    }
+    function parseComparison() {
+      let left = parseAdd();
+      while (['==','!=','>','<','>=','<='].includes(peekE())) {
+        const op = advE(); const right = parseAdd();
+        left = { type: 'Binary', op, left, right };
+      }
+      return left;
+    }
+    function parseAdd() {
+      let left = parseMul();
+      while (peekE() === '+' || peekE() === '-') {
+        const op = advE(); const right = parseMul();
+        left = { type: 'Binary', op, left, right };
+      }
+      return left;
+    }
+    function parseMul() {
+      let left = parsePrimary();
+      while (peekE() === '*' || peekE() === '/' || peekE() === '%') {
+        const op = advE(); const right = parsePrimary();
+        left = { type: 'Binary', op, left, right };
+      }
+      return left;
+    }
+    function parsePrimary() {
+      const tk = advE();
+      if (tk === undefined) return { type: 'Literal', value: null };
+      if (/^-?\d+(\.\d+)?$/.test(tk)) return { type: 'Literal', value: parseFloat(tk) };
+      if (tk.startsWith('"""') && tk.endsWith('"""')) {
+        return { type: 'Literal', value: tk.slice(3, -3) };
+      }
+      if (tk.startsWith('"') && tk.endsWith('"')) return { type: 'Literal', value: tk.slice(1, -1) };
+      if (tk === 'صحيح' || tk === 'true') return { type: 'Literal', value: true };
+      if (tk === 'خطأ' || tk === 'false') return { type: 'Literal', value: false };
+      if (tk === 'لا' && peekE() === 'شئ') { advE(); return { type: 'Literal', value: null }; }
+      if (tk === '(') { const expr = parseOr(); if (peekE() === ')') advE(); return expr; }
+      if (tk === '[') {
+        const elements = [];
+        while (peekE() !== ']' && i < tokens.length) {
+          elements.push(parseOr());
+          if (peekE() === ',') advE();
+        }
+        if (peekE() === ']') advE();
+        return { type: 'Array', elements };
+      }
+      if (peekE() === '(') {
+        advE();
+        const args = [];
+        while (peekE() !== ')' && i < tokens.length) {
+          args.push(parseOr());
+          if (peekE() === ',') advE();
+        }
+        if (peekE() === ')') advE();
+        return { type: 'Call', name: tk, args };
+      }
+      if (peekE() === '[') {
+        advE();
+        const index = parseOr();
+        if (peekE() === ']') advE();
+        return { type: 'Index', name: tk, index };
+      }
+      return { type: 'Var', name: tk };
+    }
+    return parseOr();
+  }
+
+  const ast = [];
+  while (pos < tokens.length) {
+    const t = tokens[pos];
+    if (t.indent > 0) throw new SaqrError('مسافة بادئة غير متوقعة', t.line);
+    ast.push(parseStatement(0));
+  }
+  return ast;
+}
+
+// ============ 3. Interpreter ============
+function execute(ast) {
+  const globalEnv = {};
+  const functions = {};
+  const modules = {};
+  let outputLines = [];
+  let inFunction = false;
+
+  const builtins = {
+    'طول': (args) => {
+      const v = args[0];
+      if (typeof v === 'string' || Array.isArray(v)) return v.length;
+      throw new SaqrError("'طول' تعمل على نص أو مصفوفة فقط، وليس: " + typeof v, 0);
+    },
+    'نص': (args) => String(args[0]),
+    'رقم': (args) => { const n = parseFloat(args[0]); return isNaN(n) ? 0 : n; },
+    'نوع': (args) => {
+      const v = args[0];
+      if (v === null || v === undefined) return 'لا شئ';
+      if (Array.isArray(v)) return 'مصفوفة';
+      if (typeof v === 'number') return 'رقم';
+      if (typeof v === 'string') return 'نص';
+      if (typeof v === 'boolean') return 'منطقي';
+      return typeof v;
+    },
+    'مدى': (args) => {
+      const a = args[0] || 0, b = args[1] || 0;
+      const arr = [];
+      for (let i = a; i < b; i++) arr.push(i);
+      return arr;
+    }
+  };
+
+  function evalExpr(expr, localEnv = globalEnv) {
+    if (!expr) return null;
+    if (expr.type === 'Literal') return expr.value;
+    if (expr.type === 'Array') return expr.elements.map(e => evalExpr(e, localEnv));
+    if (expr.type === 'Var') {
+      if (expr.name in localEnv) return localEnv[expr.name];
+      if (expr.name in globalEnv) return globalEnv[expr.name];
+      throw new Error('متغير غير معرف: ' + expr.name);
+    }
+    if (expr.type === 'Index') {
+      const arr = localEnv[expr.name] ?? globalEnv[expr.name];
+      if (!Array.isArray(arr)) throw new Error('ليس مصفوفة: ' + expr.name);
+      const idx = evalExpr(expr.index, localEnv);
+      return arr[idx];
+    }
+    if (expr.type === 'Binary') {
+      const left = evalExpr(expr.left, localEnv);
+      const right = evalExpr(expr.right, localEnv);
+      switch (expr.op) {
+        case '+': return left + right;
+        case '-': return left - right;
+        case '*': return left * right;
+        case '/': return left / right;
+        case '%': return left % right;
+        case '==': return left === right;
+        case '!=': return left !== right;
+        case '>': return left > right;
+        case '<': return left < right;
+        case '>=': return left >= right;
+        case '<=': return left <= right;
+        case '&&': return left && right;
+        case '||': return left || right;
+      }
+    }
+    if (expr.type === 'Call') {
+      if (expr.name in builtins) {
+        const args = expr.args.map(a => evalExpr(a, localEnv));
+        return builtins[expr.name](args);
+      }
+      if (!(expr.name in functions)) throw new Error('دالة غير معرفة: ' + expr.name);
+      const fn = functions[expr.name];
+      const args = expr.args.map(a => evalExpr(a, localEnv));
+      const fnEnv = {};
+      fn.params.forEach((p, idx) => fnEnv[p] = args[idx]);
+      const savedInFunc = inFunction;
+      inFunction = true;
+      try {
+        for (const stmt of fn.body) {
+          const r = execStmt(stmt, fnEnv);
+          if (r && r.type === 'return') return r.value;
+        }
+        return null;
+      } finally {
+        inFunction = savedInFunc;
+      }
+    }
+    return null;
+  }
+
+  function execStmt(stmt, localEnv = globalEnv) {
+    if (stmt.type === 'VariableDecl') {
+      localEnv[stmt.name] = stmt.expr ? evalExpr(stmt.expr, localEnv) : null;
+      return null;
+    }
+    if (stmt.type === 'Assign') {
+      const val = evalExpr(stmt.expr, localEnv);
+      if (stmt.name in localEnv) localEnv[stmt.name] = val;
+      else if (stmt.name in globalEnv) globalEnv[stmt.name] = val;
+      else localEnv[stmt.name] = val;
+      return null;
+    }
+    if (stmt.type === 'Print') {
+      const val = evalExpr(stmt.expr, localEnv);
+      outputLines.push(String(val));
+      return null;
+    }
+    if (stmt.type === 'Return') {
+      if (!inFunction) throw new SaqrError('رجع يمكن استخدامه داخل دالة فقط', stmt.line);
+      if (stmt.exprs.length === 0) return { type: 'return', value: null };
+      if (stmt.exprs.length === 1) {
+        return { type: 'return', value: evalExpr(stmt.exprs[0], localEnv) };
+      }
+      return { type: 'return', value: stmt.exprs.map(e => evalExpr(e, localEnv)) };
+    }
+    if (stmt.type === 'Break') return { type: 'break' };
+    if (stmt.type === 'Continue') return { type: 'continue' };
+    if (stmt.type === 'If') {
+      const cond = evalExpr(stmt.condition, localEnv);
+      if (cond) {
+        for (const s of stmt.body) {
+          const r = execStmt(s, localEnv);
+          if (r) return r;
+        }
+      } else if (stmt.elseIfs && stmt.elseIfs.length > 0) {
+        for (const ei of stmt.elseIfs) {
+          const c = evalExpr(ei.condition, localEnv);
+          if (c) {
+            for (const s of ei.body) {
+              const r = execStmt(s, localEnv);
+              if (r) return r;
+            }
+            return null;
+          }
+        }
+        if (stmt.elseBody && stmt.elseBody.length > 0) {
+          for (const s of stmt.elseBody) {
+            const r = execStmt(s, localEnv);
+            if (r) return r;
+          }
+        }
+      } else if (stmt.elseBody && stmt.elseBody.length > 0) {
+        for (const s of stmt.elseBody) {
+          const r = execStmt(s, localEnv);
+          if (r) return r;
+        }
+      }
+      return null;
+    }
+    if (stmt.type === 'Loop') {
+      const start = evalExpr(stmt.start, localEnv);
+      const end = evalExpr(stmt.end, localEnv);
+      const step = evalExpr(stmt.step, localEnv);
+      if (step === 0) throw new Error('خطوة لا يمكن أن تكون صفراً');
+      const dir = step > 0 ? 1 : -1;
+      for (let i = start; dir > 0 ? i <= end : i >= end; i += step) {
+        localEnv[stmt.varName] = i;
+        for (const s of stmt.body) {
+          const r = execStmt(s, localEnv);
+          if (r && r.type === 'return') return r;
+          if (r && r.type === 'break') return null;
+          if (r && r.type === 'continue') break;
+        }
+      }
+      return null;
+    }
+    if (stmt.type === 'While') {
+      let safety = 0;
+      while (evalExpr(stmt.condition, localEnv)) {
+        if (++safety > 100000) throw new Error('حلقة لا نهائية محتملة');
+        for (const s of stmt.body) {
+          const r = execStmt(s, localEnv);
+          if (r && r.type === 'return') return r;
+          if (r && r.type === 'break') return null;
+          if (r && r.type === 'continue') break;
+        }
+      }
+      return null;
+    }
+    if (stmt.type === 'ForEach') {
+      const arr = evalExpr(stmt.array, localEnv);
+      if (!Array.isArray(arr)) throw new Error("'لكل' تحتاج مصفوفة");
+      for (const item of arr) {
+        localEnv[stmt.varName] = item;
+        for (const s of stmt.body) {
+          const r = execStmt(s, localEnv);
+          if (r && r.type === 'return') return r;
+          if (r && r.type === 'break') return null;
+          if (r && r.type === 'continue') break;
+        }
+      }
+      return null;
+    }
+    if (stmt.type === 'FunctionDecl') {
+      functions[stmt.name] = { params: stmt.params, body: stmt.body };
+      return null;
+    }
+    if (stmt.type === 'Try') {
+      try {
+        for (const s of stmt.tryBody) {
+          const r = execStmt(s, localEnv);
+          if (r) return r;
+        }
+      } catch (e) {
+        for (const s of stmt.catchBody) {
+          const r = execStmt(s, localEnv);
+          if (r) return r;
+        }
+      }
+      return null;
+    }
+    if (stmt.type === 'Append') {
+      if (!(stmt.name in localEnv) && !(stmt.name in globalEnv)) {
+        throw new SaqrError("لا يمكن استخدام 'أضف' على متغير غير موجود: " + stmt.name, stmt.line);
+      }
+      let arr = localEnv[stmt.name] ?? globalEnv[stmt.name];
+      if (!Array.isArray(arr)) {
+        throw new SaqrError("المتغير ليس مصفوفة: " + stmt.name, stmt.line);
+      }
+      arr.push(evalExpr(stmt.expr, localEnv));
+      return null;
+    }
+    if (stmt.type === 'Import') {
+      if (!(stmt.name in modules)) {
+        throw new SaqrError('وحدة غير معرفة: ' + stmt.name, stmt.line);
+      }
+      const mod = modules[stmt.name];
+      for (const key in mod.exports) {
+        globalEnv[key] = mod.exports[key];
+      }
+      return null;
+    }
+    if (stmt.type === 'Export') {
+      const inner = stmt.inner;
+      if (inner.type === 'FunctionDecl') {
+        functions[inner.name] = { params: inner.params, body: inner.body };
+        if (!modules._current) modules._current = { exports: {} };
+        modules._current.exports[inner.name] = { type: 'function', name: inner.name };
+      } else if (inner.type === 'VariableDecl') {
+        const val = inner.expr ? evalExpr(inner.expr, localEnv) : null;
+        localEnv[inner.name] = val;
+        if (!modules._current) modules._current = { exports: {} };
+        modules._current.exports[inner.name] = val;
+      }
+      return null;
+    }
+    throw new Error('نوع جملة غير معروف: ' + stmt.type);
+  }
+
+  for (const stmt of ast) {
+    const r = execStmt(stmt);
+    if (r && r.type === 'return') break;
+  }
+  return outputLines;
+}
+
+// ============ 4. Run ============
+function runCode() {
+  output.innerHTML = '';
+  const startTime = performance.now();
+  const code = editor.value;
+  try {
+    const tokens = tokenize(code);
+    const ast = parse(tokens);
+    const results = execute(ast);
+    if (results.length === 0) {
+      output.innerHTML = '<div class="info-line">✅ الكود اشتغل بنجاح (مفيش مخرجات طباعة)</div>';
+    } else {
+      results.forEach(line => {
+        const div = document.createElement('div');
+        div.textContent = line;
+        output.appendChild(div);
+      });
+    }
+  } catch (e) {
+    const div = document.createElement('div');
+    div.className = 'error-line';
+    div.textContent = '❌ خطأ: ' + e.message + (e.line ? ' (سطر ' + e.line + ')' : '');
+    output.appendChild(div);
+  }
+  execTime.textContent = Math.round(performance.now() - startTime) + 'ms';
+}
+
+function updateLineCount() {
+  lineCount.textContent = editor.value.split('\n').length + ' سطر';
+}
+editor.addEventListener('input', updateLineCount);
+updateLineCount();
+
+runBtn.addEventListener('click', runCode);
+clearBtn.addEventListener('click', () => {
+  editor.value = ''; output.innerHTML = ''; updateLineCount();
+});
+
+// ============ 5. Examples ============
+const EXAMPLES = {
+  hello: `// مثال 1: مرحباً بالعالم
+عرف اسم = "هودر"
+اطبع "أهلاً يا " + اسم + "!"
+اطبع "مرحباً بك في لغة صقر 🦅"
+
+عرف أ = 10
+عرف ب = 3
+اطبع "الجمع: " + (أ + ب)
+اطبع "الطرح: " + (أ - ب)`,
+
+  ifs: `// مثال 2: شروط متعددة
+عرف درجة = 85
+
+لو درجة >= 90:
+    اطبع "ممتاز"
+وإلا لو درجة >= 80:
+    اطبع "جيد جداً"
+وإلا لو درجة >= 70:
+    اطبع "جيد"
+وإلا لو درجة >= 60:
+    اطبع "مقبول"
+غير كده:
+    اطبع "راسب"`,
+
+  loops: `// مثال 3: الحلقات
+كرر متغير س = 1 لحد 5:
+    اطبع "العدد: " + س
+
+كرر متغير س = 0 لحد 10 خطوة 2:
+    اطبع "الزوجي: " + س
+
+عرف أرقام = [10، 20، 30]
+لكل رقم في أرقام:
+    اطبع "الرقم: " + رقم`,
+
+  functions: `// مثال 4: الدوال
+دالة مربع(ن):
+    رجع ن * ن
+
+اطبع "5² = " + مربع(5)
+
+دالة إحصائيات(أ، ب):
+    رجع (أ + ب)، (أ - ب)، (أ * ب)
+
+عرف نتيجة = إحصائيات(10، 3)
+اطبع "المجموع: " + نتيجة[0]
+اطبع "الفرق: " + نتيجة[1]
+اطبع "الحاصل: " + نتيجة[2]`
+};
+
+let exampleIdx = 0;
+exampleBtn.addEventListener('click', () => {
+  const keys = ['hello', 'ifs', 'loops', 'functions'];
+  editor.value = EXAMPLES[keys[exampleIdx % keys.length]];
+  exampleIdx++;
+  updateLineCount();
+  runCode();
+});
+
+// ============ 6. REPL ============
+replBtn.addEventListener('click', () => {
+  output.innerHTML = '<div class="info-line">💬 REPL — اكتب كود صقر ثم Enter (اكتب "خروج" للإنهاء)</div>';
+  const input = document.createElement('input');
+  input.className = 'repl-input';
+  input.placeholder = '>>> اكتب كود صقر...';
+  output.appendChild(input);
+  input.focus();
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const code = input.value.trim();
+      if (code === 'خروج' || code === 'exit') {
+        output.innerHTML = '<div class="info-line">👋 مع السلامة</div>';
+        return;
+      }
+      if (!code) return;
+      const div = document.createElement('div');
+      div.style.cssText = 'color:#66ccff;margin-top:8px;';
+      div.textContent = '>>> ' + code;
+      output.appendChild(div);
+      input.remove();
+      try {
+        const tokens = tokenize(code);
+        const ast = parse(tokens);
+        const results = execute(ast);
+        results.forEach(line => {
+          const r = document.createElement('div');
+          r.textContent = line;
+          output.appendChild(r);
+        });
+      } catch (err) {
+        const r = document.createElement('div');
+        r.className = 'error-line';
+        r.textContent = '❌ ' + err.message;
+        output.appendChild(r);
+      }
+      replBtn.click();
+    }
+  });
+});
+
+// ============ 7. Docs ============
+docsBtn.addEventListener('click', () => {
+  output.innerHTML = `
+<div class="info-line">📚 دليل صيغة لغة صقر v0.5</div>
+<div style="margin-top:8px;font-size:13px;line-height:1.8;">
+<b>المتغيرات:</b>
+  عرف اسم = "هودر"
+  عرف عمر = 20
+
+<b>الطباعة:</b>
+  اطبع "مرحبا"
+  اطبع 5 + 3
+
+<b>الشروط:</b>
+  لو درجة >= 90:
+      اطبع "ممتاز"
+  وإلا لو درجة >= 80:
+      اطبع "جيد جداً"
+  غير كده:
+      اطبع "راسب"
+
+<b>الحلقات:</b>
+  كرر متغير س = 1 لحد 5:
+      اطبع س
+  كرر متغير س = 0 لحد 10 خطوة 2:
+      اطبع س
+  طالما شرط:
+      ...
+  لكل عنصر في مصفوفة:
+      اطبع عنصر
+
+<b>الدوال:</b>
+  دالة جمع(أ، ب):
+      رجع أ + ب
+
+<b>المصفوفات:</b>
+  عرف أرقام = [1، 2، 3]
+  اطبع أرقام[0]
+  أضف أرقام 4
+  اطبع طول(أرقام)
+
+<b>العمليات:</b>
+  + - * / %  ==  !=  >  <  >=  <=  و  أو
+
+<b>الدوال المدمجة:</b>
+  طول, نص, رقم, نوع, مدى
+
+<b>ملاحظة:</b>
+  المسافات البادئة إجبارية (مثل Python).
+  استخدم 4 مسافات أو Tab.
+</div>`;
+});
+
+// تشغيل أولي
+runCode();
+</script>
+</body>
+</html>
