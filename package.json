@@ -13,22 +13,32 @@
     "lint": "echo \"Lint coming soon\""
   },
   "keywords": [
-    "arabic", "programming-language", "interpreter",
-    "javascript", "saqr", "rtl"
+    "arabic",
+    "programming-language",
+    "interpreter",
+    "javascript",
+    "saqr",
+    "rtl",
+    "arabic-programming"
   ],
   "author": "humzahali182-spec",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/humzahali182-spec/Saqr-Language.git"
+    "url": "https://github.com/humzahali182-spec/Saqr-Language-programming.git"
   },
-  "homepage": "https://github.com/humzahali182-spec/Saqr-Language#readme",
+  "homepage": "https://github.com/humzahali182-spec/Saqr-Language-programming#readme",
   "bugs": {
-    "url": "https://github.com/humzahali182-spec/Saqr-Language/issues"
+    "url": "https://github.com/humzahali182-spec/Saqr-Language-programming/issues"
   },
   "files": [
-    "index.html", "cli.js", "src/",
-    "README.md", "LICENSE", "examples/", "docs/"
+    "index.html",
+    "cli.js",
+    "src/",
+    "README.md",
+    "LICENSE",
+    "examples/",
+    "docs/"
   ],
   "engines": {
     "node": ">=14.0.0"
